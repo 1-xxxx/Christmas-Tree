@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1814">
+<meta name="description" content="Spin and decorate a candlelit Christmas tree, open presents, and play twelve music-box carols.">
+<title>Evergreen After Dark</title>
+<style>
+:root{color-scheme:dark;--paper:#fff0d8;--muted:#c4ccbc;--line:#31483a;--gold:#efc284;background:#091511;color:var(--paper);font:16px system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 20% 0%,#23362a,transparent 59%),#091511}
+main{max-width:1400px;margin:auto;padding:clamp(14px,3vw,40px);display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,325px);gap:20px}
+header{grid-column:1/-1;display:flex;align-items:end;justify-content:space-between;gap:16px;padding:0 2px 6px}
+h1,h2{font-family:Georgia,serif;font-weight:normal;margin:0}
+h1{font-size:clamp(2.25rem,5.4vw,4.7rem);letter-spacing:-.055em;line-height:.97}
+h2{font-size:1.38rem;letter-spacing:-.025em}
+header p{margin:0;text-align:right;color:var(--gold);font-size:.84rem;letter-spacing:.09em}
+.scene{min-width:0;position:relative;border-radius:22px;overflow:hidden;isolation:isolate;border:1px solid #435747;background:#12291f;height:clamp(545px,74vh,810px);box-shadow:0 18px 60px #02090770}
+canvas{width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+canvas:active{cursor:grabbing}
+.hint,.notice{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);text-align:center;font-size:.83rem;color:#fce8ca;border:1px solid #6b6d4e99;background:#0d201be8;border-radius:100px;padding:7px 13px;pointer-events:none}
+.hint{bottom:12px}.notice{top:12px}.notice:empty{display:none}
+aside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{border:1px solid var(--line);border-radius:17px;padding:15px;background:#15251e}
+.card h2{margin-bottom:10px}
+button,select,input{font:inherit}
+button,select{color:var(--paper);min-height:44px;border-radius:10px;border:1px solid #405747;background:#1d3328;padding:7px 10px;font-size:.88rem}
+button{cursor:pointer} button:hover{border-color:var(--gold)}
+button[aria-pressed=true],.primary{background:#eac18a;color:#241b12;border-color:#eac18a}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid #ffe4ad;outline-offset:-3px}
+button:disabled{opacity:.55;cursor:default}
+select{width:100%;text-overflow:ellipsis}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.palette{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:7px}
+.palette button{padding:6px 2px;display:grid;place-items:center;gap:3px;font-size:.73rem;min-height:52px}
+.swatch{background:var(--color);border-radius:50%;width:15px;height:15px;border:1px solid #fff9}
+.motion label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;color:var(--muted);font-size:.85rem;margin-top:8px;min-height:36px}
+.motion #spin{width:100%}
+input{width:100%;accent-color:#eac18a}
+@media(max-width:790px){
+ main{grid-template-columns:1fr;gap:12px} header p{display:none}
+ .scene{height:clamp(340px,63vh,590px);height:clamp(340px,63svh,590px);border-radius:17px}
+ aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card{padding:11px}.decorate{grid-column:1/-1;grid-row:1}
+ .palette{grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+@media(max-width:470px){.palette{grid-template-columns:repeat(4,minmax(0,1fr))}aside{grid-template-columns:1fr}.decorate{grid-column:auto}}
+@media(max-height:500px) and (orientation:landscape) and (min-width:580px){
+ main{grid-template-columns:minmax(0,1fr) minmax(210px,36%)} aside{display:flex}.scene{height:clamp(270px,80vh,410px)}.palette{grid-template-columns:repeat(4,minmax(0,1fr))} h1{font-size:2.25rem}
+}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Evergreen After Dark</h1><p>THE CHRISTMAS MUSIC BOX</p></header>
+<section class="scene" aria-label="Interactive Christmas tree">
+<canvas id="view" tabindex="0" aria-label="Christmas tree. Drag or use the arrow keys to turn. Tap an ornament to ring it or tap a branch to decorate.">An illuminated fir with ornaments and gifts.</canvas>
+<div id="notice" class="notice" role="status"></div>
+<div class="hint" id="hint">Drag to turn · Tap a branch or gift</div>
+</section>
+<aside aria-label="Tree controls">
+<section class="card"><h2>Music box</h2><select id="song" aria-label="Christmas carol"></select><div class="row"><button id="play" class="primary" aria-pressed="false">Play music</button><button id="next">Next carol</button></div></section>
+<section class="card decorate"><h2>Decorate the fir</h2><div id="palette" class="palette"></div><div class="row"><button id="add">Hang ornament</button><button id="undo" disabled>Undo</button></div></section>
+<section class="card motion"><h2>Set the scene</h2><select id="lights" aria-label="Light colors"><option value="jewel">Warm &amp; jewel lights</option><option value="warm">Candlelight</option><option value="chase">Multi-color chase</option><option value="frost">Crystal ice glow</option><option value="off">Lights off</option></select><label>Spin speed <input id="speed" type="range" min="0" max="100" value="46"></label><button id="spin" type="button">Pause rotation</button><div class="row"><button id="snow">Shake snow</button><button id="gift">Open a gift</button></div></section>
+</aside>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = $('view');
+const ctx = canvas.getContext('2d', {alpha:false});
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const compact = matchMedia('(max-width: 790px), (pointer: coarse)');
+const TAU = Math.PI * 2;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+function random(seed) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+function surface(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c.getContext('2d');
+}
+function polygon(g, points, color) {
+  g.fillStyle = color;
+  g.beginPath();
+  points.forEach(([x,y], i) => i ? g.lineTo(x,y) : g.moveTo(x,y));
+  g.closePath();
+  g.fill();
+}
+function ellipse(g,x,y,rx,ry,fill) {
+  g.fillStyle = fill;
+  g.beginPath();
+  g.ellipse(x,y,rx,ry,0,0,TAU);
+  g.fill();
+}
+function halo(g,x,y,r,color) {
+  const gradient = g.createRadialGradient(x,y,0,x,y,r);
+  gradient.addColorStop(0,color);
+  gradient.addColorStop(1,'transparent');
+  g.fillStyle = gradient;
+  g.fillRect(x-r,y-r,r*2,r*2);
+}
+function star(g,x,y,r,color) {
+  polygon(g, Array.from({length:10}, (_,i) => {
+    const angle = i*Math.PI/5-Math.PI/2;
+    const radius = r*(i%2 ? .44 : 1);
+    return [x+Math.cos(angle)*radius,y+Math.sin(angle)*radius];
+  }), color);
+}
+
+const TOP = 118, FOOT = 606, CENTER = 310;
+const radius = t => 9 + 196*Math.pow(t,.86);
+function boughSprite(seed, shaded) {
+  const g = surface(144,144), rand = random(seed);
+  const tones = shaded
+    ? ['#0d2316','#123a26','#27533a','#4a704a']
+    : ['#102e1b','#205235','#42754b','#7b995c'];
+  const shoots = [-.92,-.53,-.26,.08,.33,.62,.96].map((a,i) => ({
+    a:a+(rand()-.5)*.17,
+    len:(99-Math.abs(i-3)*15)*(.88+rand()*.13),
+    y:13+Math.abs(i-3)*7+rand()*9
+  }));
+  g.lineCap='round';
+  for(let color=0;color<tones.length;color++){
+    g.strokeStyle=tones[color];
+    g.lineWidth=[3,2,1.1,.65][color];
+    g.beginPath();
+    for(const {a,len,y} of shoots){
+      const dx=Math.sin(a), dy=Math.cos(a);
+      g.moveTo(72,y);g.lineTo(72+dx*len,y+dy*len);
+      for(let j=2;j<=23;j++){
+        const u=j/24;
+        const x=72+dx*len*u, yy=y+dy*len*u;
+        for(const side of [-1,1]){
+          const needleAngle=a+side*(.55+rand()*.64);
+          const reach=(4+15*Math.sin(u*Math.PI))*(.64+rand()*.62);
+          if(color===3&&rand()<.46) continue;
+          g.moveTo(x,yy);
+          g.lineTo(x+Math.sin(needleAngle)*reach,yy+Math.cos(needleAngle)*reach);
+        }
+      }
+    }
+    g.stroke();
+  }
+  return g.canvas;
+}
+const boughs = [false,true].map(shaded =>
+  Array.from({length:4},(_,i)=>boughSprite(1209+i*917,shaded)));
+const branchRand = random(113);
+const whorls = Array.from({length:22},(_,row) => {
+  const count=6+Math.floor(row*.42);
+  return Array.from({length:count},(_,i)=>({
+    angle:i/count*TAU+row*.59+(branchRand()-.5)*.37,
+    t:(row+.25+branchRand()*.75)/22,
+    reach:.81+branchRand()*.19,
+    tilt:(branchRand()-.5)*.36,
+    variant:i%4
+  }));
+}).reverse();
+function bakeFir(angle) {
+  const g=surface(380,440);
+  g.scale(380/620,440/640);
+  const body=g.createLinearGradient(123,350,505,490);
+  body.addColorStop(0,'#35623d');
+  body.addColorStop(.45,'#245035');
+  body.addColorStop(1,'#112a1d');
+  polygon(g,[[CENTER,TOP-10],[CENTER+13,TOP+80],[CENTER+158,FOOT-4],
+    [CENTER+142,FOOT+10],[CENTER-145,FOOT+7],[CENTER-158,FOOT-4],[CENTER-15,TOP+87]],body);
+  for(const ring of whorls){
+    const projected=ring.map(b=>{
+      const a=b.angle+angle;
+      return {b,side:Math.sin(a),depth:Math.cos(a)};
+    }).sort((a,b)=>a.depth-b.depth);
+    for(const {b,side,depth} of projected){
+      const r=radius(b.t);
+      const x=CENTER+side*r*.78*b.reach;
+      const y=TOP+b.t*(FOOT-TOP)+depth*(4+19*b.t);
+      const size=35+113*b.t;
+      g.save();
+      g.translate(x,y);
+      g.rotate(-side*.97+b.tilt);
+      g.scale(.81+Math.abs(side)*.27,.75+Math.max(0,depth)*.25);
+      const shaded=depth<-.22||side>.57?1:0;
+      g.drawImage(boughs[shaded][b.variant],-size*.5,-size*.62,size,size);
+      g.restore();
+    }
+  }
+  return g.canvas;
+}
+const FOLIAGE_VIEWS = 24;
+const foliage = [];
+function bakeBackdrop(w,h,ground){
+  const g=surface(w,h), rnd=random(9301);
+  const sky=g.createLinearGradient(0,0,0,h);
+  sky.addColorStop(0,'#0a1526');sky.addColorStop(.56,'#183449');sky.addColorStop(1,'#12283b');
+  g.fillStyle=sky;g.fillRect(0,0,w,h);
+  halo(g,w*.5,ground*.51,Math.max(w*.35,h*.6),'#7aa4a750');
+  const moonX=w*.81, moonY=h*.16, moonR=clamp(h*.026,8,24);
+  halo(g,moonX,moonY,moonR*3.5,'#b8d5f448');
+  ellipse(g,moonX,moonY,moonR,moonR,'#edf2dd');
+  for(let i=0;i<68;i++){
+    const x=rnd()*w,y=rnd()*ground*.91;
+    ellipse(g,x,y,.4+rnd()*1.1,.4+rnd(),'#f8ebc174');
+  }
+  // Distant trees and snow sit in a single cached backdrop.
+  for(let row=0;row<2;row++){
+    let x=-16;
+    while(x<w+36){
+      const y=ground+row*12+rnd()*12;
+      const size=h*(.10+rnd()*.14);
+      const r=size*(.19+rnd()*.07);
+      const edge=[[x,y-size]];
+      for(let j=1;j<5;j++){
+        edge.push([x-r*j/4,y-size+size*(j*.21+.13)],[x-r*j/4*.63,y-size+size*(j*.21+.09)]);
+      }
+      edge.push([x-r,y],[x+r,y]);
+      for(let j=4;j>=1;j--){
+        edge.push([x+r*j/4*.63,y-size+size*(j*.21+.09)],[x+r*j/4,y-size+size*(j*.21+.13)]);
+      }
+      polygon(g,edge,row ? '#152e35' : '#244152');
+      x+=13+rnd()*31;
+    }
+  }
+  const snow=g.createLinearGradient(0,ground-12,0,h);
+  snow.addColorStop(0,'#d0e3e7');snow.addColorStop(.4,'#9ab7c4');snow.addColorStop(1,'#587c97');
+  g.fillStyle=snow;g.beginPath();g.moveTo(0,ground);
+  g.bezierCurveTo(w*.32,ground-17,w*.65,ground+8,w,ground-9);
+  g.lineTo(w,h);g.lineTo(0,h);g.fill();
+  for(let i=0;i<75;i++){
+    const x=rnd()*w,y=ground+rnd()*(h-ground);
+    ellipse(g,x,y,1+rnd()*3,.52,'#e7f4e536');
+  }
+  return g.canvas;
+}
+
+const kinds = {
+  ruby:['Ruby','#dc385c'], gold:['Gold','#e7a938'], sapphire:['Sapphire','#459bd7'],
+  emerald:['Emerald','#34a586'], lantern:['Lantern','#e19047'], cane:['Candy cane','#dc626b'],
+  bell:['Bell','#d8a050'], crystal:['Star','#d5e9ea']
+};
+function ornamentSprite(key){
+  const g=surface(64,64), color=kinds[key][1];
+  const gold='#dcaf68';
+  if(key==='cane'){
+    g.lineCap='round';g.beginPath();g.moveTo(36,51);g.lineTo(36,22);g.bezierCurveTo(36,9,20,9,20,23);
+    g.strokeStyle='#f9e3d9';g.lineWidth=8;g.stroke();
+    g.strokeStyle='#b83e52';g.setLineDash([4,6]);g.stroke();
+  }else if(key==='crystal'){
+    star(g,32,33,21,'#9fbab9');star(g,32,33,15,'#edf5ef');
+    polygon(g,[[32,12],[34,34],[44,49],[32,41]],'#c9b982');
+  }else if(key==='lantern'){
+    halo(g,32,32,24,'#f2ad58a0');
+    g.fillStyle='#473628';g.fillRect(20,20,24,28);g.fillStyle='#ffce7c';g.fillRect(24,23,16,20);
+    g.fillStyle='#754627';g.fillRect(30,22,3,23);
+    polygon(g,[[16,21],[32,10],[48,21]],gold);
+  }else if(key==='bell'){
+    const metal=g.createLinearGradient(15,10,48,45);
+    metal.addColorStop(0,'#fff0ac');metal.addColorStop(.5,'#ce9541');metal.addColorStop(1,'#67421e');
+    ellipse(g,32,32,13,18,metal);ellipse(g,32,45,17,5,metal);ellipse(g,32,48,4,5,'#f9db93');
+  }else{
+    const glass=g.createRadialGradient(25,24,1,33,36,20);
+    glass.addColorStop(0,'#fff2cd');glass.addColorStop(.29,color);glass.addColorStop(.78,color);glass.addColorStop(1,'#251b21');
+    g.strokeStyle=gold;g.lineWidth=1.6;g.beginPath();g.arc(32,11,4.2,0,TAU);g.stroke();
+    g.fillStyle=gold;g.fillRect(27,14,10,7);
+    ellipse(g,32,36,19,19,glass);
+    ellipse(g,25,28,4,6,'#fffbea9c');
+    g.strokeStyle='#fff1c5cf';g.lineWidth=1;g.beginPath();g.ellipse(32,38,17,6,0,.1,Math.PI-.1);g.stroke();
+    for(let i=-2;i<=2;i++)ellipse(g,32+i*5,45-Math.abs(i)*.6,.8,.8,'#fee8ac');
+  }
+  return g.canvas;
+}
+const ornaments = Object.fromEntries(Object.keys(kinds).map(key=>[key,ornamentSprite(key)]));
+const lightColors=['#ffe6ae','#a9edff','#ffc1d3','#acffe0'];
+const glowColors=['#ffa82b','#38b5f2','#f94d70','#39d8a2'];
+const lightsAtlas = lightColors.map((color,i)=>{
+  const g=surface(64,64);
+  const glow=g.createRadialGradient(32,32,0,32,32,32);
+  glow.addColorStop(0,color);
+  glow.addColorStop(.17,color+'db');
+  glow.addColorStop(.36,glowColors[i]+'82');
+  glow.addColorStop(1,glowColors[i]+'00');
+  g.fillStyle=glow;g.fillRect(0,0,64,64);
+  return g.canvas;
+});
+const starContext = surface(108,108);
+halo(starContext,54,54,53,'#ffbb49df');
+star(starContext,54,54,32,'#c98938');star(starContext,54,52,29,'#ffcf6d');star(starContext,54,52,20,'#fff1c2');
+const starTile = starContext.canvas;
+const rng=random(276);
+const colors=Object.keys(kinds);
+// Each tier has ornaments distributed around its full circumference.
+const hanging=Array.from({length:7},(_,tier)=>{
+  const count=tier<2?4:tier<4?6:8;
+  return Array.from({length:count},(_,i)=>({
+    angle:i/count*TAU+tier*1.11+(rng()-.5)*.23,
+    t:.20+tier*.116+(rng()-.5)*.051,
+    kind:colors[(i+tier*3)%colors.length],pulse:0
+  }));
+}).flat();
+const bulbs=Array.from({length:112},(_,i)=>({
+  angle:i*2.39996,t:.105+i*.852/112,phase:rng()*TAU,tint:i%5<2?0:1+i%3
+}));
+const flurries=Array.from({length:66},()=>({x:rng(),y:rng(),speed:.035+rng()*.11,r:.55+rng()*2.2}));
+const branchSnow=Array.from({length:26},(_,i)=>({
+  angle:i*2.39996,t:.24+i*.7/26,w:2.2+rng()*6
+}));
+const gifts=[
+  {x:177,y:645,w:56,h:35,c:'#9b404a',rib:'#e7bc75',name:'A velvet music box'},
+  {x:247,y:663,w:58,h:42,c:'#ad8249',rib:'#f5e0a0',name:'A tin of winter cocoa'},
+  {x:454,y:650,w:53,h:42,c:'#47756b',rib:'#f3d596',name:'A little snow globe'},
+  {x:386,y:664,w:58,h:36,c:'#993d52',rib:'#f6ce91',name:'A book of winter stories'},
+  {x:315,y:670,w:50,h:27,c:'#3b656c',rib:'#eacb9c',name:'A tiny brass sleigh bell'}
+];
+function giftBox(gift){
+  const {x,y,w,h,c,rib,open}=gift, left=x-w/2, right=x+w/2, top=y-h;
+  ellipse(ctx,x,y+2,w*.68,10,'#12231f64');
+  polygon(ctx,[[left,top],[x,top+8],[x,y],[left,y-7]],c);
+  polygon(ctx,[[x,top+8],[right,top],[right,y-7],[x,y]],c);
+  polygon(ctx,[[x,top+8],[right,top],[right,y-7],[x,y]],'#0004');
+  polygon(ctx,[[x-5,top+7],[x+5,top+7],[x+5,y-1],[x,y],[x-5,y-1]],rib);
+  if(open){
+    halo(ctx,x,top-7,29,'#ffcc69a2');
+    star(ctx,x,top-9,13,rib);
+  }else{
+    polygon(ctx,[[left-2,top],[x,top-11],[right+2,top],[x,top+8]],c);
+    polygon(ctx,[[left-2,top],[x,top-11],[right+2,top],[x,top+8]],'#fff2');
+    polygon(ctx,[[left+w*.23,top-5],[left+w*.32,top-7],[right-w*.17,top+3],[right-w*.27,top+5]],rib);
+    ellipse(ctx,x-5,top-5,6,3,rib);ellipse(ctx,x+5,top-5,6,3,rib);
+  }
+}
+let w=1,h=1,dpr=1,scale=1,ox=0,oy=0,backdrop;
+let yaw=.28,velocity=0,brush='ruby',lights=$('lights').value,clock=0,burst=0,starPulse=0,timeId=0;
+let spin=Number($('speed').defaultValue),resumeSpeed=spin;
+let dragged=null, frame=0, last=0, painted=0, slowFrames=0, lite=false;
+const added=[];
+function resize(){
+  const box=canvas.getBoundingClientRect();
+  w=Math.max(1,Math.round(box.width));h=Math.max(1,Math.round(box.height));
+  dpr=Math.min(devicePixelRatio||1, lite?1:compact.matches?1.3:1.65);
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  scale=Math.min(w/505,h/654);
+  ox=(w-620*scale)/2;
+  oy=(h-609*scale)/2-74*scale;
+  backdrop=bakeBackdrop(w,h,clamp(oy+scale*626,0,h));
+  invalidate();
+}
+function screenPoint(angle,t){
+  const a=angle+yaw;
+  const depth=Math.cos(a);
+  return [CENTER+Math.sin(a)*radius(t)*.99,TOP+t*(FOOT-TOP)+depth*(5+21*t),depth];
+}
+function visibleDecor(){
+  return hanging.concat(added).map(item=>({item,p:screenPoint(item.angle,item.t)}))
+    .filter(({p})=>p[2]>-.18).sort((a,b)=>a.p[2]-b.p[2]);
+}
+function ribbon(){
+  ctx.beginPath();
+  let visible=false;
+  for(let i=0;i<=144;i++){
+    const p=i/144;
+    const [x,y,depth]=screenPoint(p*5.15*TAU+.4,.14+p*.825);
+    if(depth>-.11){
+      const sag=Math.max(0,depth)*8;
+      if(visible)ctx.lineTo(x,y+sag);else ctx.moveTo(x,y+sag);
+    }
+    visible=depth>-.11;
+  }
+  ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.strokeStyle='#4c201d';ctx.lineWidth=11;ctx.stroke();
+  ctx.strokeStyle='#e8b569';ctx.lineWidth=8;ctx.stroke();
+  ctx.strokeStyle='#af3044';ctx.lineWidth=5.2;ctx.stroke();
+}
+function drawFir(){
+  const view=(yaw/TAU%1+1)%1*FOLIAGE_VIEWS;
+  const base=Math.floor(view);
+  const mix=view-base;
+  const nearest=lite?Math.round(view)%FOLIAGE_VIEWS:base;
+  const tile=index=>foliage[index]??(foliage[index]=bakeFir(index/FOLIAGE_VIEWS*TAU));
+  ctx.drawImage(tile(nearest),0,0,620,640);
+  if(!lite&&mix>.025){
+    ctx.globalAlpha=mix;
+    ctx.drawImage(tile((base+1)%FOLIAGE_VIEWS),0,0,620,640);
+    ctx.globalAlpha=1;
+  }
+}
+function draw(dt){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.drawImage(backdrop,0,0,w,h);
+  ctx.translate(ox,oy);ctx.scale(scale,scale);
+  ellipse(ctx,CENTER,650,216,21,'#29475d60');
+  ellipse(ctx,CENTER,638,136,18,'#8ba5b0');
+  ctx.fillStyle='#654d38';ctx.fillRect(CENTER-9,578,18,57);
+  drawFir();
+  for(const snow of branchSnow){
+    const [x,y,z]=screenPoint(snow.angle,snow.t);
+    if(z>.04){
+      ctx.globalAlpha=.36+z*.37;
+      ellipse(ctx,x,y+3,snow.w,snow.w*.32,'#a7c6c4');
+      ellipse(ctx,x,y+2,snow.w*.94,snow.w*.26,'#edf5ed');
+    }
+  }
+  ctx.globalAlpha=1;
+  ribbon();
+  const chasePhase=Math.floor(clock*3)%3;
+  for(let i=0;i<bulbs.length && lights!=='off';i++){
+    const b=bulbs[i], [x,y,z]=screenPoint(b.angle,b.t);
+    if(z<-.12) continue;
+    let tint=b.tint;
+    if(lights==='warm') tint=0;
+    if(lights==='frost') tint=1;
+    if(lights==='chase') tint=1+(Math.floor(i*.19)+3-chasePhase)%3;
+    const pulse=.84+.15*Math.sin(clock*2+b.phase);
+    ctx.globalAlpha=pulse*clamp((z+.12)*4,0,1);
+    const r=(13+b.t*14)*pulse;
+    ctx.drawImage(lightsAtlas[tint],x-r,y-r,2*r,2*r);
+    const core=1.5+1.55*b.t;
+    ellipse(ctx,x,y,core,core,lightColors[tint]);
+  }
+  ctx.globalAlpha=1;
+  for(const {item,p:[x,y,z]} of visibleDecor()){
+    const size=(40+item.t*24)*(.86+Math.max(0,z)*.14);
+    const opacity=clamp((z+.18)*5,0,1);
+    if(item.pulse>0){
+      item.pulse=Math.max(0,item.pulse-dt*2);
+      ctx.globalAlpha=item.pulse*opacity;
+      ctx.drawImage(lightsAtlas[0],x-25,y-25,50,50);
+    }
+    ctx.globalAlpha=opacity;
+    ctx.drawImage(ornaments[item.kind],x-size/2,y-size/2,size,size);
+  }
+  ctx.globalAlpha=1;
+  ctx.drawImage(starTile,CENTER-54,108-54);
+  if(starPulse>0&&!reduced.matches){
+    ctx.globalAlpha=starPulse;
+    const glow=76+(1-starPulse)*52;
+    ctx.drawImage(lightsAtlas[0],CENTER-glow/2,108-glow/2,glow,glow);
+    ctx.globalAlpha=1;
+  }
+  gifts.forEach(giftBox);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const count=reduced.matches?0:lite?25:compact.matches?40:flurries.length;
+  ctx.fillStyle='#f2f7ff';
+  for(let i=0;i<count;i++){
+    const f=flurries[i];
+    f.y=(f.y+dt*f.speed*(1+burst*2))%1;
+    const x=(f.x + .018*Math.sin(clock+f.y*8+i)+1)%1 *w;
+    ctx.globalAlpha=.26+f.r*.18;
+    ctx.beginPath();ctx.arc(x,f.y*h,f.r*(burst*.28+1),0,TAU);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+function invalidate(){
+  if(!frame&&!document.hidden&&ctx)frame=requestAnimationFrame(tick);
+}
+function tick(now){
+  frame=0;
+  const anim=spin>0||!reduced.matches;
+  const interval=lite||compact.matches||reduced.matches?32:16;
+  if(last && now-last>48 && anim && !lite && ++slowFrames>=20){
+    lite=true;resize();
+  }else if(now-last<32) slowFrames=Math.max(0,slowFrames-1);
+  last=now;
+  if(!painted||now-painted>=interval-1||!anim){
+    const dt=painted?Math.min(.12,(now-painted)/1000):0;
+    painted=now;
+    if(anim){
+      if(!reduced.matches)clock+=dt;
+      if(!dragged)yaw=(yaw+dt*(spin*(reduced.matches?.005:.014)+velocity))%TAU;
+      velocity*=Math.exp(-5*dt);
+      burst=Math.max(0,burst-dt*.8);
+      starPulse=Math.max(0,starPulse-dt*1.6);
+    }
+    draw(reduced.matches?0:dt);
+  }
+  if(anim)invalidate();
+}
+function notify(message){
+  $('notice').textContent=message;
+  clearTimeout(timeId);
+  timeId=setTimeout(()=>$('notice').textContent='',3000);
+}
+function hang(t,angle){
+  if(added.length===48){
+    notify('The fir is full. Undo an ornament to make room.');
+    return;
+  }
+  added.push({t,angle,kind:brush,pulse:1});
+  $('undo').disabled=false;
+  chime(74+Math.round(t*12));
+  notify(kinds[brush][0]+' ornament hung');
+  invalidate();
+}
+function updateGiftButton(){
+  $('gift').textContent=gifts.every(g=>g.open)?'Rewrap gifts':'Open a gift';
+}
+function toggleGift(gift){
+  gift.open=!gift.open;
+  if(gift.open)chime(79);
+  notify(gift.open?gift.name:'Gift rewrapped');
+  updateGiftButton();invalidate();
+}
+function tap(x,y){
+  const bx=(x-ox)/scale, by=(y-oy)/scale;
+  const gift=[...gifts].reverse().find(g=>Math.abs(bx-g.x)<g.w*.58 && Math.abs(by-g.y+g.h*.45)<g.h*.73);
+  if(gift){toggleGift(gift);return;}
+  if(Math.hypot(bx-CENTER,by-108)<30){
+    starPulse=1;chime(89);notify('Make a Christmas wish');invalidate();return;
+  }
+  const hit=visibleDecor().reverse().find(({p})=>p[2]>.06&&Math.hypot(bx-p[0],by-p[1])<17);
+  if(hit){hit.item.pulse=1;chime(75+Math.round(hit.item.t*12));invalidate();return;}
+  const t=(by-TOP)/(FOOT-TOP);
+  if(t>.065&&t<.99&&Math.abs(bx-CENTER)<radius(t)){
+    const row=clamp(t-.024,.07,.96);
+    hang(row,Math.asin(clamp((bx-CENTER)/(radius(row)*.99),-.97,.97))-yaw);
+  }
+}
+canvas.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  dragged={id:e.pointerId,x:e.offsetX,y:e.offsetY,lastX:e.offsetX,time:e.timeStamp,moved:false};
+  velocity=0;canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+  if(dragged?.id!==e.pointerId)return;
+  const dx=e.offsetX-dragged.lastX;
+  if(Math.abs(e.offsetX-dragged.x)>5)dragged.moved=true;
+  if(dragged.moved){
+    const rotation=dx/Math.max(90,w*.36);
+    yaw+=rotation;velocity=clamp(rotation*1000/Math.max(12,e.timeStamp-dragged.time),-3,3);
+    invalidate();
+  }
+  dragged.lastX=e.offsetX;dragged.time=e.timeStamp;
+});
+canvas.addEventListener('pointerup',e=>{
+  if(dragged?.id!==e.pointerId)return;
+  if(!dragged.moved&&Math.abs(e.offsetY-dragged.y)<9)tap(e.offsetX,e.offsetY);
+  if(e.timeStamp-dragged.time>95)velocity=0;
+  dragged=null;invalidate();
+});
+canvas.addEventListener('pointercancel',()=>{dragged=null;velocity=0;invalidate();});
+canvas.addEventListener('lostpointercapture',()=>{dragged=null;invalidate();});
+canvas.addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();yaw+=e.key==='ArrowRight'?.18:-.18;invalidate();
+});
+const btns=[];
+Object.entries(kinds).forEach(([key,[name,color]])=>{
+  const b=document.createElement('button');
+  const swatch=document.createElement('span');
+  swatch.className='swatch';swatch.style.setProperty('--color',color);
+  b.append(swatch,name);b.setAttribute('aria-pressed',String(brush===key));
+  b.onclick=()=>{brush=key;btns.forEach(button=>button.setAttribute('aria-pressed',String(button===b)));};
+  $('palette').append(b);btns.push(b);
+});
+$('add').onclick=()=>{
+  const index=added.length;
+  hang(.43+(index%8)*.056,(index%2?1:-1)*(.30+(index%5)*.23)-yaw);
+};
+$('undo').onclick=()=>{added.pop();$('undo').disabled=added.length===0;notify('Ornament removed');invalidate();};
+$('gift').onclick=()=>{
+  const next=gifts.find(g=>!g.open);
+  if(next) toggleGift(next);
+  else {gifts.forEach(g=>g.open=false);updateGiftButton();notify('Gifts rewrapped');invalidate();}
+};
+$('lights').onchange=e=>{lights=e.target.value;invalidate();};
+function setSpin(speed){
+  spin=speed;
+  if(spin)resumeSpeed=spin;
+  else velocity=0;
+  $('speed').value=spin;
+  $('spin').textContent=spin?'Pause rotation':'Start rotation';
+  invalidate();
+}
+$('speed').oninput=e=>setSpin(+e.target.value);
+$('spin').onclick=()=>setSpin(spin?0:resumeSpeed);
+$('snow').onclick=()=>{
+  if(reduced.matches){notify('Snow is paused by your reduced-motion setting');return;}
+  burst=1;
+  if(spin&&!dragged)velocity+=.8;
+  notify('Snow shaken from the branches');invalidate();
+};
+function motionChanged(){
+  painted=0;last=0;
+  if(reduced.matches)velocity=0;
+  invalidate();
+}
+if(reduced.addEventListener)reduced.addEventListener('change',motionChanged);
+else reduced.addListener(motionChanged);
+if(compact.addEventListener)compact.addEventListener('change',resize);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){cancelAnimationFrame(frame);frame=0;}
+  else{painted=0;last=0;invalidate();}
+});
+if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);
+else window.addEventListener('resize',resize);
+if(ctx){resize();setSpin(spin);motionChanged();}
+
+const NOTE_SEMI = { C:0, 'C#':1, Db:1, D:2, 'D#':3, Eb:3, E:4, F:5, 'F#':6, Gb:6, G:7, 'G#':8, Ab:8, A:9, 'A#':10, Bb:10, B:11 };
+function parseNote(str) {
+  if (!str || str === 'R') return 0;
+  return 12 * ( parseInt(str.slice(-1), 10) + 1 ) + NOTE_SEMI[str.slice(0, -1)];
+}
+
+const CHORDS = {
+  C: [48, 55, 64], F: [53, 57, 65], G: [43, 50, 59], G7: [43, 53, 59],
+  D: [50, 57, 66], D7: [50, 57, 60], A: [45, 52, 61], A7: [45, 55, 61],
+  B7: [47, 54, 57], Em: [40, 47, 55], Am: [45, 52, 60], Dm: [50, 57, 65],
+  Gm: [43, 50, 58], Cm: [48, 55, 63], Eb: [51, 58, 67], Bb: [46, 53, 62],
+  Bm: [47, 54, 62], 'F#m': [42, 49, 57], 'C#dim': [49, 55, 64], C7: [48, 55, 58]
+};
+
+const RAW_SCORES = {
+  silver_bells: {
+    title: 'Silver Bells', meter: 3.0, bpm: 108, style: 'waltz',
+    bars: [
+      ['C',[['B4',0.5],['A4',0.5],['G4',1.0],['E4',1.0]]],
+      ['C',[['B4',0.5],['A4',0.5],['G4',1.0],['E4',0.5],['E4',0.5]]],
+      ['F',[['A4',1.0],['G4',0.5],['F4',0.5],['A4',1.0]]],
+      ['C',[['G4',2.5],['R',0.5]]],
+      ['G7',[['D4',0.5],['E4',0.5],['F4',1.0],['F4',0.5],['G4',0.5]]],
+      ['G7',[['A4',1.0],['G4',1.0],['F4',1.0]]],
+      ['C',[['E4',2.5],['R',0.5]]],
+      ['C',[['G5',1.0],['E5',1.0],['R',1.0]]],
+      ['C',[['B4',0.5],['A4',0.5],['G4',1.0],['E4',1.0]]],
+      ['C',[['B4',0.5],['A4',0.5],['G4',1.0],['E4',0.5],['E4',0.5]]],
+      ['F',[['A4',1.0],['G4',0.5],['F4',0.5],['A4',1.0]]],
+      ['C',[['G4',2.5],['D4',0.5]]],
+      ['G7',[['F4',1.0],['F4',0.5],['G4',0.5],['A4',1.0]]],
+      ['G7',[['B4',1.0],['A4',1.0],['B4',1.0]]],
+      ['C',[['G4',2.5],['R',0.5]]],
+      ['C',[['G5',1.0],['E5',1.0],['R',1.0]]],
+      ['C',[['E4',1.0],['G4',2.0]]],
+      ['C',[['E4',2.0],['G5',0.5],['E5',0.5]]],
+      ['F',[['A4',1.0],['C5',2.0]]],
+      ['F',[['A4',2.5],['G4',0.5]]],
+      ['G7',[['B4',1.5],['A4',0.5],['G4',1.0]]],
+      ['G7',[['F4',1.0],['D4',2.0]]],
+      ['C',[['F4',2.5],['E4',0.5]]],
+      ['C',[['E4',2.0],['R',1.0]]],
+      ['C',[['E4',1.0],['G4',2.0]]],
+      ['C',[['E4',2.0],['G5',0.5],['E5',0.5]]],
+      ['F',[['A4',1.0],['C5',2.0]]],
+      ['F',[['A4',2.5],['G4',0.5]]],
+      ['G7',[['B4',1.5],['A4',0.5],['G4',1.0]]],
+      ['G7',[['E5',1.0],['D5',1.5],['B4',0.5]]],
+      ['C',[['C5',3.0]]],
+      ['C',[['C5',2.0],['R',1.0]]]
+    ]
+  },
+  we_wish: {
+    title: 'We Wish You a Merry Christmas', meter: 3.0, bpm: 132, style: 'waltz',
+    bars: [
+      ['G',[['R',2.0],['D4',1.0]]],
+      ['G',[['G4',1.0],['G4',0.5],['A4',0.5],['G4',0.5],['F#4',0.5]]],
+      ['C',[['E4',1.0],['E4',1.0],['E4',1.0]]],
+      ['A7',[['A4',1.0],['A4',0.5],['B4',0.5],['A4',0.5],['G4',0.5]]],
+      ['D',[['F#4',1.0],['D4',1.0],['D4',1.0]]],
+      ['B7',[['B4',1.0],['B4',0.5],['C5',0.5],['B4',0.5],['A4',0.5]]],
+      ['Em',[['G4',1.0],['E4',1.0],['D4',0.5],['D4',0.5]]],
+      ['C',[['E4',1.0],['A4',1.0],['F#4',1.0]]],
+      ['G',[['G4',2.0],['D4',1.0]]],
+      ['G',[['G4',1.0],['G4',1.0],['G4',1.0]]],
+      ['D',[['F#4',2.0],['F#4',1.0]]],
+      ['Em',[['G4',1.0],['F#4',1.0],['E4',1.0]]],
+      ['D',[['D4',2.0],['A4',1.0]]],
+      ['G',[['B4',1.0],['A4',0.5],['A4',0.5],['G4',0.5],['G4',0.5]]],
+      ['C',[['D5',1.0],['D4',1.0],['D4',0.5],['D4',0.5]]],
+      ['D7',[['E4',1.0],['A4',1.0],['F#4',1.0]]],
+      ['G',[['G4',2.0],['D4',1.0]]],
+      ['G',[['G4',1.0],['G4',0.5],['A4',0.5],['G4',0.5],['F#4',0.5]]],
+      ['C',[['E4',1.0],['E4',1.0],['E4',1.0]]],
+      ['A7',[['A4',1.0],['A4',0.5],['B4',0.5],['A4',0.5],['G4',0.5]]],
+      ['D',[['F#4',1.0],['D4',1.0],['D4',1.0]]],
+      ['B7',[['B4',1.0],['B4',0.5],['C5',0.5],['B4',0.5],['A4',0.5]]],
+      ['Em',[['G4',1.0],['E4',1.0],['D4',0.5],['D4',0.5]]],
+      ['D7',[['E4',1.0],['A4',1.0],['F#4',1.0]]],
+      ['G',[['G4',2.5],['R',0.5]]]
+    ]
+  },
+  carol_bells: {
+    title: 'Carol of the Bells', meter: 3.0, bpm: 144, style: 'ostinato',
+    bars: [
+      ['Gm',[['Bb4',1.0],['A4',0.5],['Bb4',0.5],['G4',1.0]]],
+      ['Gm',[['Bb4',1.0],['A4',0.5],['Bb4',0.5],['G4',1.0]]],
+      ['Gm',[['Bb4',1.0],['A4',0.5],['Bb4',0.5],['G4',1.0]]],
+      ['Gm',[['Bb4',1.0],['A4',0.5],['Bb4',0.5],['G4',1.0]]],
+      ['Gm',[['Bb4',1.0],['A4',0.5],['Bb4',0.5],['G4',1.0]]],
+      ['F', [['Bb4',1.0],['A4',0.5],['Bb4',0.5],['G4',1.0]]],
+      ['Eb',[['Bb4',1.0],['A4',0.5],['Bb4',0.5],['G4',1.0]]],
+      ['D7',[['Bb4',1.0],['A4',0.5],['Bb4',0.5],['G4',1.0]]],
+      ['Gm',[['D5',1.0],['C5',0.5],['D5',0.5],['Bb4',1.0]]],
+      ['F', [['D5',1.0],['C5',0.5],['D5',0.5],['Bb4',1.0]]],
+      ['Eb',[['D5',1.0],['C5',0.5],['D5',0.5],['Bb4',1.0]]],
+      ['D7',[['D5',1.0],['C5',0.5],['D5',0.5],['Bb4',1.0]]],
+      ['Gm',[['G5',1.0],['G5',0.5],['G5',0.5],['F5',0.5],['Eb5',0.5]]],
+      ['Dm',[['D5',1.0],['D5',0.5],['D5',0.5],['C5',0.5],['Bb4',0.5]]],
+      ['Cm',[['C5',1.0],['C5',0.5],['C5',0.5],['D5',0.5],['C5',0.5]]],
+      ['Gm',[['Bb4',1.0],['A4',0.5],['Bb4',0.5],['G4',1.0]]],
+      ['D7',[['D4',0.5],['E4',0.5],['F#4',0.5],['G4',0.5],['A4',0.5],['Bb4',0.5]]],
+      ['D7',[['C5',1.0],['D5',1.0],['C5',1.0]]],
+      ['D7',[['D4',0.5],['E4',0.5],['F#4',0.5],['G4',0.5],['A4',0.5],['Bb4',0.5]]],
+      ['D7',[['C5',1.0],['D5',1.0],['C5',1.0]]],
+      ['Gm',[['Bb4',1.0],['A4',0.5],['Bb4',0.5],['G4',1.0]]],
+      ['F', [['Bb4',1.0],['A4',0.5],['Bb4',0.5],['G4',1.0]]],
+      ['Eb',[['Bb4',1.0],['A4',0.5],['Bb4',0.5],['G4',1.0]]],
+      ['D7',[['D5',2.0],['D4',1.0]]],
+      ['Gm',[['G4',2.5],['R',0.5]]]
+    ]
+  },
+  jingle_bells: {
+    title: 'Jingle Bells (Verse & Chorus)', meter: 4.0, bpm: 154, style: 'march',
+    bars: [
+      ['G', [['D4',1.0],['B4',1.0],['A4',1.0],['G4',1.0]]],
+      ['G', [['D4',3.0],['D4',0.5],['D4',0.5]]],
+      ['G', [['D4',1.0],['B4',1.0],['A4',1.0],['G4',1.0]]],
+      ['C', [['E4',3.5],['R',0.5]]],
+      ['C', [['E4',1.0],['C5',1.0],['B4',1.0],['A4',1.0]]],
+      ['D7',[['F#4',3.5],['R',0.5]]],
+      ['D7',[['D5',1.0],['D5',1.0],['C5',1.0],['A4',1.0]]],
+      ['G', [['B4',3.5],['R',0.5]]],
+      ['G', [['D4',1.0],['B4',1.0],['A4',1.0],['G4',1.0]]],
+      ['G', [['D4',3.5],['R',0.5]]],
+      ['G', [['D4',1.0],['B4',1.0],['A4',1.0],['G4',1.0]]],
+      ['C', [['E4',3.0],['E4',1.0]]],
+      ['C', [['E4',1.0],['C5',1.0],['B4',1.0],['A4',1.0]]],
+      ['G', [['D5',1.0],['D5',1.0],['D5',1.0],['D5',1.0]]],
+      ['D7',[['E5',1.0],['D5',1.0],['C5',1.0],['A4',1.0]]],
+      ['G', [['G4',2.0],['D5',1.5],['R',0.5]]],
+      ['G', [['B4',1.0],['B4',1.0],['B4',2.0]]],
+      ['G', [['B4',1.0],['B4',1.0],['B4',2.0]]],
+      ['G', [['B4',1.0],['D5',1.0],['G4',1.5],['A4',0.5]]],
+      ['G', [['B4',3.5],['R',0.5]]],
+      ['C', [['C5',1.0],['C5',1.0],['C5',1.5],['C5',0.5]]],
+      ['G', [['C5',1.0],['B4',1.0],['B4',1.0],['B4',0.5],['B4',0.5]]],
+      ['A7',[['B4',1.0],['A4',1.0],['A4',1.0],['B4',1.0]]],
+      ['D7',[['A4',2.0],['D5',1.5],['R',0.5]]],
+      ['G', [['B4',1.0],['B4',1.0],['B4',2.0]]],
+      ['G', [['B4',1.0],['B4',1.0],['B4',2.0]]],
+      ['G', [['B4',1.0],['D5',1.0],['G4',1.5],['A4',0.5]]],
+      ['G', [['B4',3.5],['R',0.5]]],
+      ['C', [['C5',1.0],['C5',1.0],['C5',1.5],['C5',0.5]]],
+      ['G', [['C5',1.0],['B4',1.0],['B4',1.0],['B4',0.5],['B4',0.5]]],
+      ['D7',[['D5',1.0],['D5',1.0],['C5',1.0],['A4',1.0]]],
+      ['G', [['G4',3.5],['R',0.5]]]
+    ]
+  },
+  silent_night: {
+    title: 'Silent Night', meter: 3.0, bpm: 88, style: 'arpeggio68',
+    bars: [
+      ['C', [['G4',1.5],['A4',0.5],['G4',1.0]]],
+      ['C', [['E4',2.5],['R',0.5]]],
+      ['C', [['G4',1.5],['A4',0.5],['G4',1.0]]],
+      ['C', [['E4',2.5],['R',0.5]]],
+      ['G7',[['D5',2.0],['D5',1.0]]],
+      ['G7',[['B4',2.5],['R',0.5]]],
+      ['C', [['C5',2.0],['C5',1.0]]],
+      ['C', [['G4',2.5],['R',0.5]]],
+      ['F', [['A4',2.0],['A4',1.0]]],
+      ['F', [['C5',1.5],['B4',0.5],['A4',1.0]]],
+      ['C', [['G4',1.5],['A4',0.5],['G4',1.0]]],
+      ['C', [['E4',2.5],['R',0.5]]],
+      ['F', [['A4',2.0],['A4',1.0]]],
+      ['F', [['C5',1.5],['B4',0.5],['A4',1.0]]],
+      ['C', [['G4',1.5],['A4',0.5],['G4',1.0]]],
+      ['C', [['E4',2.5],['R',0.5]]],
+      ['G7',[['D5',2.0],['D5',1.0]]],
+      ['G7',[['F5',1.5],['D5',0.5],['B4',1.0]]],
+      ['C', [['C5',3.0]]],
+      ['Am',[['E5',2.5],['R',0.5]]],
+      ['C', [['C5',1.0],['G4',1.0],['E4',1.0]]],
+      ['G7',[['G4',1.5],['F4',0.5],['D4',1.0]]],
+      ['C', [['C4',3.0]]],
+      ['C', [['C4',2.0],['R',1.0]]]
+    ]
+  },
+  o_holy_night: {
+    title: 'O Holy Night', meter: 3.0, bpm: 78, style: 'arpeggio68',
+    bars: [
+      ['C', [['E4',1.5],['E4',1.0],['E4',0.5]]],
+      ['C', [['G4',2.0],['R',0.5],['G4',0.5]]],
+      ['F', [['A4',1.0],['A4',0.5],['F4',1.0],['A4',0.5]]],
+      ['C', [['C5',1.5],['G4',1.0],['G4',0.5]]],
+      ['C', [['E4',1.0],['D4',0.5],['C4',1.0],['E4',0.5]]],
+      ['G7',[['G4',1.0],['A4',0.5],['G4',1.0],['D4',0.5]]],
+      ['C', [['C4',3.0]]],
+      ['C', [['C4',2.0],['R',1.0]]],
+      ['C', [['E4',1.5],['E4',1.0],['E4',0.5]]],
+      ['C', [['G4',2.0],['R',0.5],['G4',0.5]]],
+      ['F', [['A4',1.0],['A4',0.5],['F4',1.0],['A4',0.5]]],
+      ['C', [['C5',1.5],['G4',1.0],['G4',0.5]]],
+      ['B7',[['G4',1.0],['F#4',0.5],['E4',1.0],['B4',0.5]]],
+      ['Em',[['B4',1.0],['A4',0.5],['F#4',1.0],['F#4',0.5]]],
+      ['Em',[['E4',2.5],['G4',0.5]]],
+      ['G7',[['G4',1.0],['A4',0.5],['D4',1.0],['G4',0.5]]],
+      ['C', [['A4',1.0],['G4',0.5],['C5',1.0],['E4',0.5]]],
+      ['G7',[['A4',1.5],['G4',1.0],['G4',0.5]]],
+      ['G7',[['G4',1.0],['A4',0.5],['D4',1.0],['G4',0.5]]],
+      ['C', [['A4',1.0],['G4',0.5],['C5',1.0],['E4',0.5]]],
+      ['C', [['G4',2.5],['R',0.5]]],
+      ['Am',[['C5',3.0]]],
+      ['Em',[['B4',1.5],['A4',1.5]]],
+      ['Em',[['B4',2.5],['B4',0.5]]],
+      ['Dm',[['D5',2.5],['A4',0.5]]],
+      ['Am',[['C5',1.5],['A4',1.0],['C5',0.5]]],
+      ['C', [['E5',3.0]]],
+      ['G7',[['D5',2.0],['R',0.5],['G4',0.5]]],
+      ['C', [['C5',1.5],['B4',1.0],['A4',0.5]]],
+      ['G7',[['G4',1.5],['D5',1.5]]],
+      ['C', [['C5',3.0]]],
+      ['C', [['C5',2.0],['R',1.0]]]
+    ]
+  },
+  deck_the_halls: {
+    title: 'Deck the Halls', meter: 4.0, bpm: 146, style: 'march',
+    bars: [
+      ['F', [['C5',1.5],['Bb4',0.5],['A4',1.0],['G4',1.0]]],
+      ['F', [['F4',1.0],['G4',1.0],['A4',1.0],['F4',1.0]]],
+      ['C7',[['G4',0.5],['A4',0.5],['Bb4',0.5],['G4',0.5],['A4',1.5],['G4',0.5]]],
+      ['F', [['F4',1.0],['E4',1.0],['F4',1.5],['R',0.5]]],
+      ['F', [['C5',1.5],['Bb4',0.5],['A4',1.0],['G4',1.0]]],
+      ['F', [['F4',1.0],['G4',1.0],['A4',1.0],['F4',1.0]]],
+      ['C7',[['G4',0.5],['A4',0.5],['Bb4',0.5],['G4',0.5],['A4',1.5],['G4',0.5]]],
+      ['F', [['F4',1.0],['E4',1.0],['F4',1.5],['R',0.5]]],
+      ['C7',[['G4',1.5],['A4',0.5],['Bb4',1.0],['G4',1.0]]],
+      ['F', [['A4',1.5],['Bb4',0.5],['C5',1.0],['G4',1.0]]],
+      ['G7',[['A4',0.5],['B4',0.5],['C5',1.0],['D5',0.5],['E5',0.5],['F5',1.0]]],
+      ['C', [['E5',1.0],['D5',1.0],['C5',1.5],['R',0.5]]],
+      ['F', [['C5',1.5],['Bb4',0.5],['A4',1.0],['G4',1.0]]],
+      ['Dm',[['F4',1.0],['G4',1.0],['A4',1.0],['F4',1.0]]],
+      ['Bb',[['D5',0.5],['D5',0.5],['D5',0.5],['D5',0.5],['C5',1.5],['Bb4',0.5]]],
+      ['F', [['A4',1.0],['G4',1.0],['F4',1.5],['R',0.5]]]
+    ]
+  },
+  joy_to_world: {
+    title: 'Joy to the World', meter: 2.0, bpm: 98, style: 'duple',
+    bars: [
+      ['D', [['D5',1.0],['C#5',0.75],['B4',0.25]]],
+      ['D', [['A4',1.5],['G4',0.5]]],
+      ['G', [['F#4',1.0],['E4',1.0]]],
+      ['D', [['D4',1.5],['A4',0.5]]],
+      ['G', [['B4',1.5],['B4',0.5]]],
+      ['A7',[['C#5',1.5],['C#5',0.5]]],
+      ['D', [['D5',2.0]]],
+      ['D', [['D5',1.5],['D5',0.5]]],
+      ['D', [['D5',0.5],['C#5',0.5],['B4',0.5],['A4',0.5]]],
+      ['D', [['A4',0.75],['G4',0.25],['F#4',0.5],['D5',0.5]]],
+      ['D', [['D5',0.5],['C#5',0.5],['B4',0.5],['A4',0.5]]],
+      ['D', [['A4',0.75],['G4',0.25],['F#4',0.5],['F#4',0.5]]],
+      ['D', [['F#4',0.5],['F#4',0.5],['F#4',0.5],['F#4',0.25],['G4',0.25]]],
+      ['D', [['A4',1.5],['G4',0.25],['F#4',0.25]]],
+      ['A7',[['E4',0.5],['E4',0.5],['E4',0.5],['E4',0.25],['F#4',0.25]]],
+      ['A7',[['G4',1.5],['F#4',0.25],['E4',0.25]]],
+      ['D', [['D4',0.5],['D5',1.0],['B4',0.5]]],
+      ['G', [['A4',0.75],['G4',0.25],['F#4',0.5],['G4',0.5]]],
+      ['A7',[['F#4',1.0],['E4',1.0]]],
+      ['D', [['D4',1.5],['R',0.5]]]
+    ]
+  },
+  hark_herald: {
+    title: 'Hark! The Herald Angels Sing', meter: 4.0, bpm: 120, style: 'march',
+    bars: [
+      ['G', [['D4',1.0],['G4',1.0],['G4',1.5],['F#4',0.5]]],
+      ['G', [['G4',1.0],['B4',1.0],['B4',1.0],['A4',1.0]]],
+      ['Em',[['D5',1.0],['D5',1.0],['D5',1.5],['C5',0.5]]],
+      ['D', [['B4',1.0],['A4',1.0],['B4',1.5],['R',0.5]]],
+      ['G', [['D4',1.0],['G4',1.0],['G4',1.5],['F#4',0.5]]],
+      ['Em',[['G4',1.0],['B4',1.0],['B4',1.0],['A4',1.0]]],
+      ['A7',[['D5',1.0],['A4',1.0],['A4',1.5],['F#4',0.5]]],
+      ['D', [['F#4',1.0],['E4',1.0],['D4',1.5],['R',0.5]]],
+      ['D7',[['D5',1.0],['D5',1.0],['D5',1.0],['G4',1.0]]],
+      ['G', [['C5',1.0],['B4',1.0],['B4',1.0],['A4',1.0]]],
+      ['D7',[['D5',1.0],['D5',1.0],['D5',1.0],['G4',1.0]]],
+      ['G', [['C5',1.0],['B4',1.0],['B4',1.0],['A4',1.0]]],
+      ['C', [['E5',1.0],['E5',1.0],['E5',1.0],['D5',1.0]]],
+      ['Am',[['C5',1.0],['B4',1.0],['C5',1.5],['R',0.5]]],
+      ['D7',[['A4',1.0],['B4',0.5],['C5',0.5],['D5',1.5],['G4',0.5]]],
+      ['G', [['G4',1.0],['A4',1.0],['B4',1.5],['R',0.5]]],
+      ['C', [['E5',1.5],['E5',0.5],['E5',1.0],['D5',1.0]]],
+      ['Am',[['C5',1.0],['B4',1.0],['C5',1.5],['D5',0.5]]],
+      ['D7',[['A4',1.0],['B4',0.5],['C5',0.5],['B4',1.5],['A4',0.5]]],
+      ['G', [['G4',3.5],['R',0.5]]]
+    ]
+  },
+  o_tannenbaum: {
+    title: 'O Christmas Tree (O Tannenbaum)', meter: 3.0, bpm: 96, style: 'waltz',
+    bars: [
+      ['F', [['R',2.0],['C4',1.0]]],
+      ['F', [['F4',0.75],['F4',0.25],['F4',1.0],['G4',1.0]]],
+      ['C7',[['A4',0.75],['A4',0.25],['A4',1.5],['A4',0.5]]],
+      ['Gm',[['G4',0.5],['A4',0.5],['Bb4',1.0],['E4',1.0]]],
+      ['F', [['G4',1.0],['F4',1.0],['C4',1.0]]],
+      ['F', [['F4',0.75],['F4',0.25],['F4',1.0],['G4',1.0]]],
+      ['C7',[['A4',0.75],['A4',0.25],['A4',1.5],['A4',0.5]]],
+      ['Gm',[['G4',0.5],['A4',0.5],['Bb4',1.0],['E4',1.0]]],
+      ['F', [['G4',1.0],['F4',1.0],['C5',0.5],['C5',0.5]]],
+      ['F', [['C5',0.5],['A4',0.5],['D5',1.5],['C5',0.5]]],
+      ['C7',[['C5',0.5],['Bb4',0.5],['Bb4',1.0],['Bb4',0.5],['Bb4',0.5]]],
+      ['C7',[['Bb4',0.5],['G4',0.5],['C5',1.5],['Bb4',0.5]]],
+      ['F', [['Bb4',0.5],['A4',0.5],['A4',1.0],['C4',1.0]]],
+      ['F', [['F4',0.75],['F4',0.25],['F4',1.0],['G4',1.0]]],
+      ['C7',[['A4',0.75],['A4',0.25],['A4',1.5],['A4',0.5]]],
+      ['Gm',[['G4',0.5],['A4',0.5],['Bb4',1.0],['E4',1.0]]],
+      ['F', [['G4',1.0],['F4',1.5],['R',0.5]]]
+    ]
+  },
+  first_noel: {
+    title: 'The First Noel', meter: 3.0, bpm: 102, style: 'waltz',
+    bars: [
+      ['D',  [['R',2.0],['F#4',0.5],['E4',0.5]]],
+      ['D',  [['D4',1.5],['E4',0.5],['F#4',0.5],['G4',0.5]]],
+      ['A',  [['A4',2.0],['B4',0.5],['C#5',0.5]]],
+      ['G',  [['D5',1.0],['C#5',1.0],['B4',1.0]]],
+      ['D',  [['A4',2.0],['B4',0.5],['C#5',0.5]]],
+      ['G',  [['D5',1.0],['C#5',1.0],['B4',1.0]]],
+      ['D',  [['A4',1.0],['B4',1.0],['C#5',1.0]]],
+      ['A7', [['D5',1.0],['A4',1.0],['G4',1.0]]],
+      ['D',  [['F#4',2.0],['F#4',0.5],['E4',0.5]]],
+      ['D',  [['D4',1.5],['E4',0.5],['F#4',0.5],['G4',0.5]]],
+      ['A',  [['A4',2.0],['B4',0.5],['C#5',0.5]]],
+      ['G',  [['D5',1.0],['C#5',1.0],['B4',1.0]]],
+      ['D',  [['A4',2.0],['B4',0.5],['C#5',0.5]]],
+      ['G',  [['D5',1.0],['C#5',1.0],['B4',1.0]]],
+      ['D',  [['A4',1.0],['B4',1.0],['C#5',1.0]]],
+      ['A7', [['D5',1.0],['A4',1.0],['G4',1.0]]],
+      ['D',  [['F#4',2.0],['F#4',0.5],['E4',0.5]]],
+      ['D',  [['D4',1.5],['E4',0.5],['F#4',0.5],['G4',0.5]]],
+      ['A',  [['A4',2.0],['D5',0.5],['C#5',0.5]]],
+      ['G',  [['B4',2.0],['B4',1.0]]],
+      ['D',  [['A4',2.5],['R',0.5]]],
+      ['Bm', [['D5',1.0],['C#5',1.0],['B4',1.0]]],
+      ['F#m',[['A4',1.0],['B4',1.0],['C#5',1.0]]],
+      ['G',  [['D5',1.0],['A4',1.0],['G4',1.0]]],
+      ['D',  [['F#4',2.5],['R',0.5]]]
+    ]
+  },
+  sugar_plum: {
+    title: 'Dance of the Sugar Plum Fairy', meter: 2.0, bpm: 78, style: 'pizzicato',
+    bars: [
+      ['Em',   [['R',0.5],['G4',0.25],['E4',0.25],['G4',0.5],['R',0.5]]],
+      ['B7',   [['F#4',0.25],['D#4',0.25],['F#4',0.5],['R',1.0]]],
+      ['Em',   [['E4',0.25],['D#4',0.25],['E4',0.25],['D#4',0.25],['E4',0.25],['B3',0.25],['C4',0.25],['B3',0.25]]],
+      ['Em',   [['E4',0.5],['R',1.5]]],
+      ['Em',   [['R',0.5],['G4',0.25],['E4',0.25],['G4',0.5],['R',0.5]]],
+      ['B7',   [['F#4',0.25],['D#4',0.25],['F#4',0.5],['R',1.0]]],
+      ['B7',   [['D#4',0.25],['C#4',0.25],['D#4',0.25],['C#4',0.25],['D#4',0.25],['B3',0.25],['C4',0.25],['B3',0.25]]],
+      ['Em',   [['E4',0.5],['R',1.5]]],
+      ['Am',   [['R',0.5],['B4',0.25],['A4',0.25],['C5',0.5],['R',0.5]]],
+      ['D7',   [['A4',0.25],['F#4',0.25],['D4',0.5],['R',1.0]]],
+      ['G',    [['G4',0.25],['F#4',0.25],['G4',0.25],['F#4',0.25],['G4',0.25],['D4',0.25],['E4',0.25],['D4',0.25]]],
+      ['G',    [['G4',0.5],['R',1.5]]],
+      ['C#dim',[['A#4',0.5],['F#4',0.5],['E4',0.5],['C#4',0.5]]],
+      ['B7',   [['D#4',0.25],['E4',0.25],['F#4',0.25],['G4',0.25],['A4',0.25],['B4',0.25],['C5',0.25],['D#5',0.25]]],
+      ['Em',   [['E5',0.5],['B4',0.5],['G4',0.5],['E4',0.5]]],
+      ['Em',   [['E4',1.0],['R',1.0]]]
+    ]
+  }
+};
+
+const COMPILED_SONGS = {};
+Object.entries(RAW_SCORES).forEach(([key, s]) => {
+  const events = [];
+  let cursor = 0;
+  s.bars.forEach(([chordSym, notes], barIdx) => {
+    const barStart = cursor;
+    const chord = CHORDS[chordSym] || CHORDS.C;
+
+    if (s.style === 'waltz') {
+      events.push({ beat: barStart + 0.0, midi: chord[0] + 12, dur: 1.4, vel: 0.48, role: 'bass', barIdx });
+      events.push({ beat: barStart + 1.0, midi: chord[1] + 12, dur: 0.85, vel: 0.34, role: 'acc', barIdx });
+      events.push({ beat: barStart + 2.0, midi: chord[2] + 12, dur: 0.85, vel: 0.34, role: 'acc', barIdx });
+    } else if (s.style === 'arpeggio68') {
+      const arp = [chord[0] + 12, chord[1] + 12, chord[2] + 12, chord[0] + 24, chord[2] + 12, chord[1] + 12];
+      arp.forEach((mNote, idx) => {
+        events.push({ beat: barStart + idx * 0.5, midi: mNote, dur: 0.65, vel: idx === 0 ? 0.48 : 0.30, role: 'acc', barIdx });
+      });
+    } else if (s.style === 'ostinato') {
+      events.push({ beat: barStart + 0.0, midi: chord[0] + 12, dur: 2.6, vel: 0.52, role: 'bass', barIdx });
+      events.push({ beat: barStart + 2.0, midi: chord[1] + 12, dur: 0.9, vel: 0.34, role: 'acc', barIdx });
+    } else if (s.style === 'march') {
+      events.push({ beat: barStart + 0.0, midi: chord[0] + 12, dur: 1.4, vel: 0.48, role: 'bass', barIdx });
+      events.push({ beat: barStart + 1.0, midi: chord[2] + 12, dur: 0.8, vel: 0.30, role: 'acc', barIdx });
+      events.push({ beat: barStart + 2.0, midi: chord[1] + 12, dur: 1.4, vel: 0.42, role: 'bass', barIdx });
+      events.push({ beat: barStart + 3.0, midi: chord[2] + 12, dur: 0.8, vel: 0.30, role: 'acc', barIdx });
+    } else {
+      events.push({ beat: barStart + 0.0, midi: chord[0] + 12, dur: 0.8, vel: 0.46, role: 'bass', barIdx });
+      events.push({ beat: barStart + 0.5, midi: chord[1] + 12, dur: 0.45, vel: 0.30, role: 'acc', barIdx });
+      events.push({ beat: barStart + 1.0, midi: chord[2] + 12, dur: 0.8, vel: 0.40, role: 'acc', barIdx });
+      events.push({ beat: barStart + 1.5, midi: chord[1] + 12, dur: 0.45, vel: 0.30, role: 'acc', barIdx });
+    }
+
+    let mPos = barStart;
+    notes.forEach(([nStr, durBeats]) => {
+      const midi = parseNote(nStr);
+      if (midi > 0) {
+        events.push({
+          beat: mPos,
+          midi: midi + 12,
+          dur: durBeats,
+          vel: 1.0,
+          role: 'melody',
+          barIdx,
+          name: nStr
+        });
+      }
+      mPos += durBeats;
+    });
+    cursor += s.meter;
+  });
+
+  events.sort((a, b) => a.beat - b.beat);
+  COMPILED_SONGS[key] = {
+    title: s.title,
+    meter: s.meter,
+    bpm: s.bpm,
+    barCount: s.bars.length,
+    totalBeats: cursor,
+    events
+  };
+});
+
+
+let audio=null, master=null, channel=null, timer=0, generation=0, index=0, start=0;
+const audioButton=$('play');
+const songSelect=$('song');
+Object.entries(COMPILED_SONGS).forEach(([key,song])=>songSelect.add(new Option(song.title,key)));
+songSelect.value='o_tannenbaum';
+function note(midi,when,duration,volume,target){
+  const oscillator=audio.createOscillator();
+  const gain=audio.createGain();
+  oscillator.type=midi>72?'triangle':'sine';
+  oscillator.frequency.value=440*Math.pow(2,(midi-69)/12);
+  gain.gain.setValueAtTime(.0001,when);
+  gain.gain.exponentialRampToValueAtTime(volume,when+.014);
+  gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+  oscillator.connect(gain);
+  gain.connect(target);
+  oscillator.start(when);oscillator.stop(when+duration+.015);
+  oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
+}
+function chime(midi){
+  if(!audio||audio.state!=='running')return;
+  note(midi,audio.currentTime+.005,.6,.06,master);
+}
+function stopSong(){
+  generation++;
+  clearInterval(timer);
+  if(channel){channel.disconnect();channel=null;}
+  audioButton.textContent='Play music';
+  audioButton.setAttribute('aria-pressed','false');
+}
+function schedule(){
+  const song=COMPILED_SONGS[songSelect.value];
+  const beat=60/song.bpm;
+  const now=audio.currentTime;
+  const loop=song.totalBeats*beat;
+  if(now-start>loop){start+=Math.floor((now-start)/loop)*loop;index=0;}
+  while(index<song.events.length){
+    const e=song.events[index], at=start+e.beat*beat;
+    if(at>now+.17)break;
+    if(at>=now-.055)note(e.midi,Math.max(now+.002,at),Math.max(.18,Math.min(1.6,e.dur*beat*1.34)),e.vel*(e.role==='melody'?.076:.049),channel);
+    index++;
+  }
+}
+async function playSong(){
+  stopSong();
+  const thisPlay=generation;
+  try{
+    if(!audio){
+      const Audio=window.AudioContext||window.webkitAudioContext;
+      if(!Audio)throw new Error('Audio unavailable');
+      audio=new Audio();master=audio.createGain(); master.gain.value=.74;master.connect(audio.destination);
+    }
+    await audio.resume();
+    if(thisPlay!==generation)return;
+    channel=audio.createGain();channel.connect(master);
+    index=0;start=audio.currentTime+.07;
+    schedule();timer=setInterval(schedule,45);
+    audioButton.textContent='Pause music';audioButton.setAttribute('aria-pressed','true');
+  }catch{
+    stopSong();notify('Music is unavailable in this browser');
+  }
+}
+audioButton.onclick=()=>channel?stopSong():playSong();
+songSelect.onchange=()=>{if(channel)playSong();};
+$('next').onclick=()=>{
+  songSelect.selectedIndex=(songSelect.selectedIndex+1)%songSelect.length;
+  if(channel)playSong();
+};
+</script>
+</body>
+</html>
